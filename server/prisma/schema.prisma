@@ -1,0 +1,71 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String           @id @default(cuid())
+  email           String           @unique
+  password        String
+  name            String
+  createdAt       DateTime         @default(now()) @map("created_at")
+  workouts        Workout[]
+  personalRecords PersonalRecord[]
+
+  @@map("users")
+}
+
+model Exercise {
+  id           String         @id @default(cuid())
+  name         String         @unique
+  muscleGroup  String         @map("muscle_group")
+  equipmentType String        @map("equipment_type")
+  workoutSets  WorkoutSet[]
+  personalRecords PersonalRecord[]
+
+  @@map("exercises")
+}
+
+model Workout {
+  id          String       @id @default(cuid())
+  userId      String       @map("user_id")
+  date        DateTime
+  notes       String?
+  createdAt   DateTime     @default(now()) @map("created_at")
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workoutSets WorkoutSet[]
+
+  @@map("workouts")
+}
+
+model WorkoutSet {
+  id         String   @id @default(cuid())
+  workoutId  String   @map("workout_id")
+  exerciseId String   @map("exercise_id")
+  setNumber  Int      @map("set_number")
+  reps       Int
+  weight     Float
+  createdAt  DateTime @default(now()) @map("created_at")
+  workout    Workout  @relation(fields: [workoutId], references: [id], onDelete: Cascade)
+  exercise   Exercise @relation(fields: [exerciseId], references: [id])
+
+  @@map("workout_sets")
+}
+
+model PersonalRecord {
+  id         String   @id @default(cuid())
+  userId     String   @map("user_id")
+  exerciseId String   @map("exercise_id")
+  maxWeight  Float    @map("max_weight")
+  maxReps    Int      @map("max_reps")
+  achievedAt DateTime @map("achieved_at")
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exercise   Exercise @relation(fields: [exerciseId], references: [id])
+
+  @@unique([userId, exerciseId])
+  @@map("personal_records")
+}
